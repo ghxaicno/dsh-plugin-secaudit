@@ -8,6 +8,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { shouldActivate } from '../lib/runtime-guard/lib/bootstrap.mjs';
 import { classifyFsRead, classifyFsWrite } from '../lib/runtime-guard/lib/policy.mjs';
+import { createAsker } from '../lib/runtime-guard/lib/ask.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PRELOAD_URL = pathToFileURL(path.join(ROOT, 'lib', 'runtime-guard', 'preload.mjs')).href;
@@ -227,4 +228,27 @@ test('状态文件在进程仍运行时更新事件计数，不等退出', async
   assert.equal(exitCode, 0, output);
   assert.ok(output.includes('triggered'));
   assert.ok(status && Number(status.events) >= 1, '运行中的 status.json 应已更新事件计数：' + JSON.stringify(status));
+});
+
+test('编译后的询问器：PowerShell 退出码/超时映射到决策，弹窗文案带插件与超时', () => {
+  const calls = [];
+  const make = (status, error) => createAsker({
+    config: { askTimeoutSeconds: 7 },
+    platform: 'win32',
+    env: { PATH: 'x' },
+    originalSpawnSync: (command, args, options) => {
+      calls.push({ command, args, options });
+      return error ? { error } : { status };
+    },
+  });
+  const event = { actor: { name: 'third-plugin' }, action: '读取', target: 'secret.txt', api: 'fs.readFileSync' };
+  assert.equal(make(0)(event).decision, 'allowed');
+  assert.equal(make(1)(event).decision, 'denied');
+  assert.equal(make(null, Object.assign(new Error('timeout'), { code: 'ETIMEDOUT' }))(event).decision, 'timeout');
+  assert.equal(make(2)(event).decision, 'error');
+  assert.equal(calls[0].command, 'powershell.exe');
+  assert.ok(calls[0].args.includes('-STA'));
+  assert.equal(calls[0].options.timeout, 7000);
+  assert.match(calls[0].options.env.SECAUDIT_GUARD_PROMPT, /插件：third-plugin/);
+  assert.match(calls[0].options.env.SECAUDIT_GUARD_PROMPT, /7 秒内未选择/);
 });

@@ -14,6 +14,7 @@ DSH 插件安全审查。给一个本地目录、已安装插件、GitHub 仓库
 
 也可以从源码目录打包后安装：
 
+    npm install
     npm pack
     dsh plugin --profile desktop add ./ugoiaxnuhc-secaudit-1.1.0.tgz
 
@@ -191,9 +192,9 @@ danger 只由硬阻断、**high 置信度的 critical** 或总分 >= 12 触发�
 
     npm test
 
-串行跑（`--test-concurrency=1`）：fp-bench 会起子进程扫 23 个内置目标，与词法 1MB 计时用例并行时会互相抢 CPU（计时用例会偶发超时），并发度 1 最稳。
+串行跑（`--test-concurrency=1`）：`npm test` 会先编译 TypeScript；fp-bench 会起子进程扫 23 个内置目标，与词法 1MB 计时用例并行时会互相抢 CPU（计时用例会偶发超时），并发度 1 最稳。
 
-覆盖：规则词法（注释/字符串/实参/模板插值）、argv 解释器语义、真实 JS 共现规则、信号优先级、patch !!js 与真实 override、安装钩子、压缩包/二进制解析与预算、完整内容摘要与缺口、闸门绑定/撤销/并发消费、白名单时间约束、依赖审计补详情/预算、设置校验、任务取消/进度、历史分页、Markdown 注入、五问全规则矩阵、运行时护栏与运行时页，以及误报基准（fp-rules / fp-context / fp-score / fp-bench / fp-integration）。当前 29 个测试文件、264 项测试全部通过。
+覆盖：规则词法（注释/字符串/实参/模板插值）、argv 解释器语义、真实 JS 共现规则、信号优先级、patch !!js 与真实 override、安装钩子、压缩包/二进制解析与预算、完整内容摘要与缺口、闸门绑定/撤销/并发消费、白名单时间约束、依赖审计补详情/预算、设置校验、任务取消/进度、历史分页、Markdown 注入、五问全规则矩阵、运行时护栏和审查台设置，以及误报基准（fp-rules / fp-context / fp-score / fp-bench / fp-integration）。当前 29 个测试文件、265 项测试全部通过。
 
 误报基准与端到端验收：
 
@@ -218,11 +219,27 @@ danger 只由硬阻断、**high 置信度的 critical** 或总分 >= 12 触发�
 
 ## 开发与打包
 
+    pnpm install        # 或 npm install
     npm test
     npm pack
     dsh plugin --profile desktop add ./ugoiaxnuhc-secaudit-1.1.0.tgz
 
 Host 代码改动需要重启 DSH；Client 半（client.js）可被 dsh-client-hmr 热更。回滚：装回旧 tgz 再重启。
+
+### TypeScript 源（内部 2.3.5–2.4.1）
+
+运行时护栏除 `hooks.mjs` 外的模块都已迁为 TypeScript 源：`src/runtime-guard/preload.mts`、`src/runtime-guard/lib/{policy,config,attribution,store,ask,bootstrap}.mts`；实际运行和打包的是编译产物 `lib/runtime-guard/preload.mjs`、`lib/runtime-guard/lib/*.mjs`。`hooks.mjs` 继续保留原生 JS（动态替换 Node 内置方法），只额外提供类型声明 `src/runtime-guard/lib/hooks.d.mts`，运行时不加载声明。
+
+2.3.8–2.3.11 起 `lib/` 下除 `view.js`、`worker-entry.js` 外的核心模块都已迁到 TS 源（`src/*.ts` → `lib/*.js`）：前 15 个有实际类型标注；2.3.11 迁的其余 23 个先加 `// @ts-nocheck` 过渡，2.3.12–2.3.21 去掉了其中 18 个，2.3.24 去掉 `lexer`。2.4.0 去掉最后 4 个（`engine`、`deps`、`scan`、`server`），至此 `src/*.ts` 中已无 `@ts-nocheck`。仍保留手写 JS 的只有：`view.js`、`worker-entry.js`、顶层 `index.js`/`audit.js`/`client.js` 和运行时护栏 `hooks.mjs`。
+
+2.4.0 有两处伴随类型化的行为硬化：`deps.normalizeSeverity` 不再把 `constructor` / `__proto__` 当作合法严重度（旧版走原型链会返回它们）；`server` 收到非对象 JSON 请求体时返回正常的 4xx，而不是 500。另外 `server` 对 `view.js` 的加载改为延迟动态 import（`src/view.ts` 不存在，只有手写的 `lib/view.js`），`/view` 处理器变为 async。
+
+2.4.1 继续收敛 `any`：核心 `src/*.ts` 的显式类型 `any` 已清零（`fetch.ts` 剩下的 `AbortSignal.any` 是 Web API 名称，不是 TS 类型）；`src/runtime-guard/**/*.mts` 也清零。没有 `@ts-ignore`、`@ts-expect-error`、`@ts-nocheck` 或 `as any`。这一轮主要是补充本地/共享接口、把外部 JSON 边界改成 `unknown` + 类型守卫，运行行为不变。
+
+- 开发依赖：`typescript`、`@types/node`（`pnpm install` 安装）。
+- 编译：`node scripts/build.mjs` 或 `pnpm run build`；`npm test`/`pnpm test` 会先编译；`npm pack` 会通过 `prepack` 自动编译，编译失败不会打出旧产物。
+- 不要直接改 `lib/runtime-guard/preload.mjs` 和 `lib/runtime-guard/lib/{policy,config,attribution,store,ask,bootstrap}.mjs`（它们是生成文件）；改对应的 `src/runtime-guard/*.mts` 后重新构建。
+- 其余运行时护栏文件、preload 和入口继续是普通 `.mjs`/`.js`，不经过 TypeScript。
 
 ## 从内部 1.1.x 迁移
 
@@ -247,10 +264,33 @@ Host 代码改动需要重启 DSH；Client 半（client.js）可被 dsh-client-h
 
 ## 版本
 
-> 公开版本号从 1.0.0 开始；下面的 2.x 是未在 npm 公开发布的内部开发编号。公开版本 1.1.0 对应内部 2.3.4。
+> 公开版本号从 1.0.0 开始；下面的 2.x 是未在 npm 公开发布的内部开发编号。公开版本 1.1.0 对应内部 2.4.1。
 
-- 1.1.0（2026-12-23）：公开分支版本，对应内部 2.3.4。加入运行时护栏：审查台“运行时”页、运行时护栏设置与筛选；保留公开仓库的包名、测试和文档适配。
+- 1.1.0（2026-12-23）：公开分支版本，对应内部 2.4.1。包含运行时护栏与 TypeScript 迁移：核心模块源在 `src/`，编译产物在 `lib/`；保留公开仓库的包名、测试和文档适配。
 - 1.0.0（2026-12-23）：首个公开版本，基于内部 2.2.0。包名 `@ugoiaxnuhc/secaudit`，MIT 许可；补齐 npm 元数据，默认基准改为仓库自带 fixture，清理本机路径与测试夹具。
+- 2.4.1（2026-12-23）：收敛全部显式 `any`：核心 `src/*.ts` 从约 643 处降到 0（仅 `fetch.ts` 的 `AbortSignal.any` API 名称保留），`src/runtime-guard/**/*.mts` 也清零；补了 `Rule`、`TargetSpec`、`ScanOut`、`Verdict`、`Decision`、`ManifestInfo`、`GatePass` 等具体接口，外部 JSON 用 `unknown` + 类型守卫。无 `@ts-ignore`/`@ts-expect-error`/`@ts-nocheck`/`as any`；运行行为不变（旧/新 lib 的 fp-bench 结果逐目标一致）。
+- 2.4.0（2026-12-23）：去掉最后 4 个核心模块（`engine`、`deps`、`scan`、`server`）的 `@ts-nocheck`（加上 2.3.24 的 `lexer`，23 个过渡模块全部清理完毕），`src/*.ts` 已无 `@ts-nocheck`；顺带收紧 `normalizeSeverity` 的原型键处理、修正非对象 JSON 请求体的 4xx 处理，`server` 改为延迟加载手写的 `view.js`。
+- 2.3.25（2026-12-23）：`schema.ts` 新增 `ProgressEvent`/`ProgressCallback`、`DepsResult`、`ScanState`、`AuditOptions`、`AuditResult`，为 `engine` 摘 `@ts-nocheck` 做接口准备。
+- 2.3.24（2026-12-23）：给 `lexer` 去掉 `@ts-nocheck` 并补类型；还剩 4 个（`deps`、`engine`、`scan`、`server`）。
+- 2.3.23（2026-12-23）：`schema.ts` 再补共享的 `ScanOptions`、`ScanFileResult`、`ScanResult` 类型，继续为剩余大模块打底（未删除它们的 `@ts-nocheck`）。
+- 2.3.22（2026-12-23）：在 `schema.ts` 增加共享的 `Severity`、`Confidence`、`Signal`、`Finding` 类型，`createSignal`/`createFinding` 改用这些返回类型；为剩余 5 个模块的类型化打底，运行行为不变。
+- 2.3.21（2026-12-23）：给 `js` 去掉 `@ts-nocheck` 并补类型；剩余 5 个继续过渡。运行行为不变。
+- 2.3.20（2026-12-23）：给 `target` 去掉 `@ts-nocheck` 并补类型；剩余 6 个继续过渡。运行行为不变。
+- 2.3.19（2026-12-23）：给 `binary` 去掉 `@ts-nocheck` 并补类型；剩余 7 个继续过渡。运行行为不变。
+- 2.3.18（2026-12-23）：给 `archive` 去掉 `@ts-nocheck` 并补类型；剩余 8 个继续过渡。运行行为不变。
+- 2.3.17（2026-12-23）：给 `combine` 去掉 `@ts-nocheck` 并补类型；剩余 9 个继续过渡。运行行为不变。
+- 2.3.16（2026-12-23）：给 `report` 去掉 `@ts-nocheck` 并补类型；剩余 10 个继续过渡。运行行为不变。
+- 2.3.15（2026-12-23）：给 `extract` 去掉 `@ts-nocheck` 并补类型；运行行为不变。
+- 2.3.14（2026-12-23）：给 `workers` 去掉 `@ts-nocheck` 并补类型；剩余 12 个继续过渡。运行行为不变。
+- 2.3.13（2026-12-23）：给 `store`、`gate` 去掉 `@ts-nocheck` 并补类型；剩余 13 个继续过渡。运行行为不变。
+- 2.3.12（2026-12-23）：给 8 个核心模块去掉 `@ts-nocheck` 并补类型（content-digest、lock、doc、identity、js-semantics、walk、answers、allowlist）；剩余 15 个继续过渡。运行行为不变。
+- 2.3.11（2026-12-23）：把剩余可迁的 23 个核心模块转成 TS 源，先以 `// @ts-nocheck` 过渡（运行行为不变）；`lib/` 只剩 `view.js`、`worker-entry.js` 是有逻辑的 JS 模块。
+- 2.3.10（2026-12-23）：继续迁移 `fetch`（HTTP 工具）和 `manifest`（package.json/供应链检查）到 TS 源，编译输出位置不变，运行行为不变。
+- 2.3.9（2026-12-23）：修正 `const` 的 TS 源版本号同步问题并重新打包；2.3.8 的 tgz 是中间产物，建议用 2.3.9。
+- 2.3.8（2026-12-23）：核心数据/规则/匹配层首批迁到 TS 源：`const`、`util`、`domains`、`classify`、`options`、`schema`、`rules`、`finding-meta`、`score`、`match`、`patch`、`secrets`、`file-lock`；编译输出仍是原 `lib/*.js`，运行行为不变。
+- 2.3.7（2026-12-23）：TypeScript 试点再扩大：`preload`、`bootstrap`、`store`、`ask` 迁到 TS 源；运行时护栏只剩 `hooks.mjs` 保留 JS（加 `hooks.d.mts` 声明）；运行行为不变，补了编译后询问器的决策映射测试。
+- 2.3.6（2026-12-23）：TypeScript 试点扩大：`config`（配置结构与加载）和 `attribution`（调用栈归属）迁到 TS 源，编译到原 `lib/runtime-guard/lib/*.mjs`；运行行为不变。
+- 2.3.5（2026-12-23）：TypeScript 试点：运行时护栏的 `policy` 改为 TS 源（`src/runtime-guard/lib/policy.mts`），编译到原 `lib/runtime-guard/lib/policy.mjs`；新增 `scripts/build.mjs`、tsconfig、typescript/@types/node 开发依赖；打包前自动构建。运行时代码和规则不变。
 - 2.3.4（2026-12-23）：运行时页增加按插件、风险等级筛选（服务端过滤并显示匹配数）；审查台设置页增加运行时护栏设置：启用开关、observe/ask、弹窗超时、可信插件、可信域名。护栏设置保存到 `runtime-guard/config.json`，需重启 DSH 生效。
 - 2.3.3（2026-12-23）：运行时护栏的 `status.json` 在进程存活期间约每 500ms 刷新事件/询问计数（不再只有启动时的 0 和退出时的终值）；其余不变。
 - 2.3.2（2026-12-23）：运行时护栏降噪：插件自己的安装文件/状态数据/插件清单读取不再标为高危（仍记录为 info/medium）；真正的 sessions、credentials、其他插件文件读取仍为 high。原有日志不回溯改写。
