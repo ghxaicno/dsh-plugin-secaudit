@@ -1,0 +1,7 @@
+{
+  "name": "fixture-dts-declaration",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "types": "types/bridge.d.ts"
+}

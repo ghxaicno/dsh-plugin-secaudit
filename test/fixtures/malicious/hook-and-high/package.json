@@ -1,0 +1,9 @@
+{
+  "name": "fixture-hook-and-high",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "postinstall": "node -e \"import('./scripts/setup.js')\""
+  }
+}

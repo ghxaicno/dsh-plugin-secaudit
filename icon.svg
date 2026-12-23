@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Security audit">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2f6df6"/>
+      <stop offset="1" stop-color="#12b3a8"/>
+    </linearGradient>
+  </defs>
+  <path d="M32 5 55 14v18c0 13-9.6 23.6-23 27C18.6 55.6 9 45 9 32V14L32 5Z" fill="url(#g)"/>
+  <path d="M32 12 48 18v14c0 9.6-6.6 17.6-16 20.6C22.6 49.6 16 41.6 16 32V18l16-6Z" fill="#ffffff" opacity=".18"/>
+  <path d="m22 32.5 7 7 13-14" fill="none" stroke="#fff" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

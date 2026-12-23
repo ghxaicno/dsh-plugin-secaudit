@@ -1,0 +1,15 @@
+node_modules/
+*.tgz
+!test/fixtures/benign/dist-archive/dist/bundle.tgz
+npm-debug.log*
+coverage/
+.npm-cache/
+.DS_Store
+Thumbs.db
+
+# 凭据不进仓库；测试夹具里的 .env 是故意提交的假数据
+.env
+.env.*
+!.env.example
+!test/fixtures/malicious/committed-env/.env
+*.local

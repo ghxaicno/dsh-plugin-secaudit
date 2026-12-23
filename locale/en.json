@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Security Audit",
+    "description": "Audit a plugin, repo, or npm package before installing: origin, evidence-backed code analysis, a local console with history, and a persistent install gate."
+  }
+}

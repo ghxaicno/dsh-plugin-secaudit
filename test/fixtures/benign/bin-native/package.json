@@ -1,0 +1,11 @@
+{
+  "name": "fixture-bin-native",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "用随包分发的预编译辅助程序读取本机硬件信息",
+  "files": [
+    "index.js",
+    "bin"
+  ]
+}

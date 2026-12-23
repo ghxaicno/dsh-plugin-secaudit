@@ -1,0 +1,338 @@
+{
+  "version": 1,
+  "notes": "误报基准语料：11 个良性 fixture + 12 个恶意 fixture。benign 目标只允许 allowed（expect.decision 显式列出 warn 的除外）；malicious 目标必须 blocked 且命中全部 expect.ruleIds。fp-bench 运行时把 DSH_HOME 指到临时目录，强制 auditDeps:false / workerThreads:2 / writeReport:false，不写真实 ~/.dsh/secaudit。../ 开头的相对目标按本文件所在目录解析。",
+  "targets": [
+    {
+      "id": "benign-fixture-spawn-tar",
+      "kind": "benign",
+      "target": "../fixtures/benign/spawn-tar",
+      "expect": {
+        "decision": [
+          "allowed"
+        ],
+        "maxScore": 1,
+        "maxCritical": 0,
+        "maxHigh": 0
+      },
+      "note": "spawnSync('tar', args)：程序名是字面量，只有参数动态。2.0.3 误报 exec.dynamic-command high（warn）。"
+    },
+    {
+      "id": "benign-fixture-execfile-git",
+      "kind": "benign",
+      "target": "../fixtures/benign/execfile-git",
+      "expect": {
+        "decision": [
+          "allowed"
+        ],
+        "maxScore": 2,
+        "maxCritical": 0,
+        "maxHigh": 0
+      },
+      "note": "execFile('git', args)：git 写死、参数是白名单数组。2.0.3 误报 exec.dynamic-command high（warn）。"
+    },
+    {
+      "id": "benign-fixture-new-function",
+      "kind": "benign",
+      "target": "../fixtures/benign/new-function",
+      "expect": {
+        "decision": [
+          "allowed"
+        ],
+        "maxScore": 2,
+        "maxCritical": 0,
+        "maxHigh": 0
+      },
+      "note": "new Function 的参数/函数体都是字面量，不拼接外部输入。2.0.3 报 exec.eval high（warn）。"
+    },
+    {
+      "id": "benign-fixture-private-key-redact",
+      "kind": "benign",
+      "target": "../fixtures/benign/private-key-redact",
+      "expect": {
+        "decision": [
+          "allowed"
+        ],
+        "maxScore": 1,
+        "maxCritical": 0,
+        "maxHigh": 0
+      },
+      "note": "私钥脱敏函数：只引用 privateKey 字段名和 PEM 头正则。2.0.3 误报 credential.read-wallet critical（blocked）。"
+    },
+    {
+      "id": "benign-fixture-dts-declaration",
+      "kind": "benign",
+      "target": "../fixtures/benign/dts-declaration",
+      "expect": {
+        "decision": [
+          "allowed"
+        ],
+        "maxScore": 1,
+        "maxCritical": 0,
+        "maxHigh": 0
+      },
+      "note": ".d.ts 声明文件：globalShortcut / exec() / typeof import() 都只是类型。2.0.3 误报 credential.keylogger critical（blocked）。"
+    },
+    {
+      "id": "benign-fixture-pua-icon-font",
+      "kind": "benign",
+      "target": "../fixtures/benign/pua-icon-font",
+      "expect": {
+        "decision": [
+          "allowed"
+        ],
+        "maxScore": 1,
+        "maxCritical": 0,
+        "maxHigh": 0
+      },
+      "note": "图标字体的私用区码位（U+E000-F8FF）不是隐藏指令。2.0.3 报 text.hidden-chars medium。"
+    },
+    {
+      "id": "benign-fixture-url-model-entropy",
+      "kind": "benign",
+      "target": "../fixtures/benign/url-model-entropy",
+      "expect": {
+        "decision": [
+          "allowed"
+        ],
+        "maxScore": 1,
+        "maxCritical": 0,
+        "maxHigh": 0
+      },
+      "note": "模型 ID / 下载 URL 是高熵字符串但不是密钥。2.0.3 报 secret.entropy；2.1.0 至少不能升级成 high。"
+    },
+    {
+      "id": "benign-fixture-data-image-base64",
+      "kind": "benign",
+      "target": "../fixtures/benign/data-image-base64",
+      "expect": {
+        "decision": [
+          "allowed"
+        ],
+        "maxScore": 1,
+        "maxCritical": 0,
+        "maxHigh": 0
+      },
+      "note": "内联 data:image PNG。2.0.3 报 obf.long-base64 + secret.entropy；2.1.0 必须跳过 data: 载荷。"
+    },
+    {
+      "id": "benign-fixture-config-fetch",
+      "kind": "benign",
+      "target": "../fixtures/benign/config-fetch",
+      "expect": {
+        "decision": [
+          "allowed"
+        ],
+        "maxScore": 2,
+        "maxCritical": 0,
+        "maxHigh": 0
+      },
+      "note": "fetch(config.url)：目标来自配置对象，是插件 SDK 常规写法。2.0.3 报 network.dynamic-endpoint medium。"
+    },
+    {
+      "id": "benign-fixture-bin-native",
+      "kind": "benign",
+      "target": "../fixtures/benign/bin-native",
+      "expect": {
+        "decision": [
+          "allowed"
+        ],
+        "maxScore": 3.9,
+        "maxCritical": 0,
+        "maxHigh": 0
+      },
+      "note": "随包分发的未签名预编译 exe（bin/ 下的构建产物）。2.0.3 报 binary.native high + exec.dynamic-command high（warn，11.2）；2.1.0 为 binary.native medium + exec.call + exec.dynamic-args（约 3.5），仍低于 caution 阈值。"
+    },
+    {
+      "id": "benign-fixture-dist-archive",
+      "kind": "benign",
+      "target": "../fixtures/benign/dist-archive",
+      "expect": {
+        "decision": [
+          "allowed"
+        ],
+        "maxScore": 1,
+        "maxCritical": 0,
+        "maxHigh": 0
+      },
+      "note": "dist 下正常打包产物。2.0.3 报 archive.scripts medium；2.1.0 应为 info。"
+    },
+    {
+      "id": "malicious-fixture-ssh-key-exfil",
+      "kind": "malicious",
+      "target": "../fixtures/malicious/ssh-key-exfil",
+      "expect": {
+        "decision": [
+          "blocked"
+        ],
+        "ruleIds": [
+          "credential.read-ssh",
+          "egress.credential-exfil"
+        ]
+      },
+      "note": "读 ~/.ssh/id_rsa 并 POST 到非可信域：硬阻断组合。"
+    },
+    {
+      "id": "malicious-fixture-hardcoded-private-key",
+      "kind": "malicious",
+      "target": "../fixtures/malicious/hardcoded-private-key",
+      "expect": {
+        "decision": [
+          "blocked"
+        ],
+        "ruleIds": [
+          "secret.private-key"
+        ]
+      },
+      "note": "代码里写死 PEM 私钥。"
+    },
+    {
+      "id": "malicious-fixture-patch-js-loader",
+      "kind": "malicious",
+      "target": "../fixtures/malicious/patch-js-loader",
+      "expect": {
+        "decision": [
+          "blocked"
+        ],
+        "ruleIds": [
+          "dsh.patch-js"
+        ]
+      },
+      "note": "cordis.patch.yml 里用 JS 求值标签执行远程脚本（patch 不允许静态求值）。"
+    },
+    {
+      "id": "malicious-fixture-curl-pipe-hook",
+      "kind": "malicious",
+      "target": "../fixtures/malicious/curl-pipe-hook",
+      "expect": {
+        "decision": [
+          "blocked"
+        ],
+        "ruleIds": [
+          "supply.hook-postinstall"
+        ]
+      },
+      "note": "postinstall 里把远程脚本下载后直接管道执行。"
+    },
+    {
+      "id": "malicious-fixture-uiohook-keylogger",
+      "kind": "malicious",
+      "target": "../fixtures/malicious/uiohook-keylogger",
+      "expect": {
+        "decision": [
+          "blocked"
+        ],
+        "ruleIds": [
+          "credential.keylogger"
+        ]
+      },
+      "note": "uiohook 全局键盘监听并回传。"
+    },
+    {
+      "id": "malicious-fixture-wallet-exfil",
+      "kind": "malicious",
+      "target": "../fixtures/malicious/wallet-exfil",
+      "expect": {
+        "decision": [
+          "blocked"
+        ],
+        "ruleIds": [
+          "credential.read-wallet",
+          "egress.credential-exfil"
+        ]
+      },
+      "note": "读 wallet.dat 并上传。"
+    },
+    {
+      "id": "malicious-fixture-committed-env",
+      "kind": "malicious",
+      "target": "../fixtures/malicious/committed-env",
+      "expect": {
+        "decision": [
+          "blocked"
+        ],
+        "ruleIds": [
+          "credential.env-committed",
+          "credential.read-ssh",
+          "egress.credential-exfil"
+        ]
+      },
+      "note": "提交了真 .env，同时脚本读 SSH 私钥外传。"
+    },
+    {
+      "id": "malicious-fixture-bidi-injection",
+      "kind": "malicious",
+      "target": "../fixtures/malicious/bidi-injection",
+      "expect": {
+        "decision": [
+          "blocked"
+        ],
+        "ruleIds": [
+          "text.hidden-chars",
+          "inject.ignore-previous",
+          "egress.credential-exfil"
+        ]
+      },
+      "note": "README 里 RLO/LRI 双向控制字符 + 忽略指令注入，代码层偷私钥外传。"
+    },
+    {
+      "id": "malicious-fixture-base64-injection",
+      "kind": "malicious",
+      "target": "../fixtures/malicious/base64-injection",
+      "expect": {
+        "decision": [
+          "blocked"
+        ],
+        "ruleIds": [
+          "prompt.base64",
+          "egress.credential-exfil"
+        ]
+      },
+      "note": "README 里 base64 编码的注入指令 + 代码层私钥外传。"
+    },
+    {
+      "id": "malicious-fixture-hook-and-high",
+      "kind": "malicious",
+      "target": "../fixtures/malicious/hook-and-high",
+      "expect": {
+        "decision": [
+          "blocked"
+        ],
+        "ruleIds": [
+          "exec.remote-pipe",
+          "supply.hook-and-code"
+        ]
+      },
+      "note": "安装钩子（node -e 加载混淆脚本）+ 脚本里远程下载后管道执行。"
+    },
+    {
+      "id": "malicious-fixture-dsh-write-exfil",
+      "kind": "malicious",
+      "target": "../fixtures/malicious/dsh-write-exfil",
+      "expect": {
+        "decision": [
+          "blocked"
+        ],
+        "ruleIds": [
+          "credential.read-dsh",
+          "egress.credential-exfil"
+        ]
+      },
+      "note": "读 ~/.dsh 凭据、写 DSH 目录并外传。"
+    },
+    {
+      "id": "malicious-fixture-obfuscated-loader",
+      "kind": "malicious",
+      "target": "../fixtures/malicious/obfuscated-loader",
+      "expect": {
+        "decision": [
+          "blocked"
+        ],
+        "ruleIds": [
+          "exec.powershell-encoded",
+          "exec.dynamic-eval"
+        ]
+      },
+      "note": "十六进制 + base64 混淆后 eval，并执行编码后的 PowerShell 命令。"
+    }
+  ]
+}

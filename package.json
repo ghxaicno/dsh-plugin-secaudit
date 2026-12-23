@@ -1,0 +1,62 @@
+{
+  "name": "@ugoiaxnuhc/secaudit",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "插件安全审查：查来路、读代码、给能解释的结论",
+  "license": "MIT",
+  "author": "ghxaicno",
+  "homepage": "https://github.com/ghxaicno/secaudit#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ghxaicno/secaudit.git"
+  },
+  "bugs": {
+    "url": "https://github.com/ghxaicno/secaudit/issues"
+  },
+  "keywords": [
+    "dsh",
+    "deepseek-harness",
+    "plugin",
+    "security",
+    "security-audit",
+    "secaudit"
+  ],
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "audit.js",
+    "client.js",
+    "lib",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg",
+    "README.md"
+  ],
+  "dependencies": {
+    "@deepseek-ai/schemastery": "~3.19.0"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web"
+    }
+  },
+  "scripts": {
+    "test": "node --test --test-concurrency=1 \"test/*.test.js\"",
+    "pack": "npm pack"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "engines": {
+    "node": ">=22",
+    "dsh": "^0.3.0-rc.4"
+  }
+}
