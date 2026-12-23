@@ -1,6 +1,6 @@
 {
   "name": "@ugoiaxnuhc/secaudit",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "type": "module",
   "description": "插件安全审查：查来路、读代码、给能解释的结论",
   "license": "MIT",

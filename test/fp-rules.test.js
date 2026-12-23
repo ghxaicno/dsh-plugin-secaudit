@@ -230,7 +230,7 @@ test('硬阻断与私钥原文规则未放宽，版本号已升级', () => {
     'egress.credential-exfil', 'integrity.mismatch', 'secret.private-key',
   ]);
 
-  assert.equal(ENGINE_VERSION, '1.0.0');
+  assert.equal(ENGINE_VERSION, '1.1.0');
   assert.equal(RULES_VERSION, '4');
   assert.equal(SCHEMA_VERSION, 2);
 });

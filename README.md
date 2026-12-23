@@ -8,16 +8,16 @@ DSH 插件安全审查。给一个本地目录、已安装插件、GitHub 仓库
 
 要求：DeepSeek Harness `0.3.0-rc.4` 或更高的 0.3.x 版本；Node.js ≥ 22。
 
-在 DSH 的插件管理器里添加 `@ugoiaxnuhc/secaudit@1.0.0`，或用 CLI：
+在 DSH 的插件管理器里添加 `@ugoiaxnuhc/secaudit@1.1.0`，或用 CLI：
 
-    dsh plugin --profile desktop add @ugoiaxnuhc/secaudit@1.0.0
+    dsh plugin --profile desktop add @ugoiaxnuhc/secaudit@1.1.0
 
 也可以从源码目录打包后安装：
 
     npm pack
-    dsh plugin --profile desktop add ./ugoiaxnuhc-secaudit-1.0.0.tgz
+    dsh plugin --profile desktop add ./ugoiaxnuhc-secaudit-1.1.0.tgz
 
-安装或更新 Host 代码后重启 DSH。工具名是 `secaudit_scan`，设置页位于 **设置 -> 安全审查**。
+安装或更新代码后重启 DSH。工具名是 `secaudit_scan`，设置页位于 **设置 -> 安全审查**。
 
 ## 在对话里用
 
@@ -40,12 +40,13 @@ target 支持：
 
 ## 本地审查台
 
-打开 **设置 -> 安全审查 -> 打开审查台**，或访问 http://127.0.0.1:<端口>/local-secaudit/view。
+打开 **设置 -> 安全审查 -> 打开审查台**，或访问 http://127.0.0.1:<端口>/local-secaudit/view。审查台路由只接受回环来源，不要求 DSH 登录 Cookie（DSH 0.3 默认的 required 策略会导致浏览器打开出现 `unauthorized`，2.3.1 已改为显式匿名 + 自己的回环校验；写操作仍做同源检查）。
 
 - 概览：最近扫描、危险/待确认统计
 - 历史：按目标搜索、按结论筛选
 - 详情：结论横幅、原因 trace、按严重度分组的发现、file:line + 证据、五问五答、来路/供应链/依赖、与同目标上一次扫描的 diff
 - 白名单：人工接受风险（reason + 到期；硬阻断需 acceptHard，最长 7 天）
+- 运行时：查看运行时护栏的状态、累计记录和最近事件（2.3.1 起护栏随 secaudit 插件自动加载，正常启动 DSH 即可；见下方「运行时护栏（2.3）」）
 - 立即审查：表单提交，逐文件进度，可真正取消（终止 worker、不写历史/报告/通行证）
 - 设置：和设置页同一份配置
 
@@ -103,6 +104,12 @@ danger 只由硬阻断、**high 置信度的 critical** 或总分 >= 12 触发�
 - **闸门绑定制品**：本地票在 `gateCheck` 重算完整内容摘要；npm 票绑定解析后的精确版本、registry 和 integrity；GitHub 票绑定完整 commit。`latest`/`HEAD` 和裸包名不能用来复用旧票。重扫出现 blocked/needs-approval/partial 会撤销同身份旧票；消费是加锁的原子“读—校验—删除”，失败关闭。只豁免精确 `@ugoiaxnuhc/secaudit` 或本包装根，不再按 basename 通配。
 - **性能与资源**：高熵扫描先去重再算熵、行号用预建索引、规则预编译并按上下文分组、JS 只词法一次、worker 动态派发、walk 异步、依赖审计总预算 8 秒并按 OSV id 补详情；gzip 检查降到 32 MiB、tar `maxEntries` 早停、ELF/PE 节熵有累计预算。可用 `node scripts/perf-bench.mjs` 复测。
 - **报告与审查台**：五问五答不再漏规则；截断口径、决策理由、证据数量三端一致；所有被审文本在 Markdown 中转义；设置表单失败不能关闭闸门；历史分页、服务端搜索、服务端“上一份”对比、详情字段补齐；`json=true` 默认精简。
+
+## 运行时护栏（2.3）
+
+2.3 在审查台新增“运行时”标签页，只读展示运行时护栏的状态、累计统计和最近事件。护栏（`lib/runtime-guard/`）自 2.3.1 起随 secaudit 插件加载时自动挂钩 Node API；桌面 Electron 会过滤 `NODE_OPTIONS` 的 `--import`，所以不依赖启动器 preload。`observe` 只记录，`ask` 只对高危弹确认框（超时/拒绝不执行）。DSH 官方/内置插件和本地自写插件默认豁免。
+
+审查台页面不会让护栏变成安全边界：没有事件不等于安全，不改变静态 `blocked` 或安装通行证。原生 addon、WASM、Worker、子进程、部分动态执行等仍覆盖不到。护栏配置保存在 `~/.dsh/secaudit/runtime-guard/config.json`（`enabled`、`mode`: `observe`/`ask`、`askTimeoutSeconds`、`trustedPlugins`、`trustedDomains`、`logMaxBytes`、`logKeep`），可在审查台「设置」页修改，需完全退出并重启 DSH 生效。
 
 ## 工具参数
 
@@ -186,7 +193,7 @@ danger 只由硬阻断、**high 置信度的 critical** 或总分 >= 12 触发�
 
 串行跑（`--test-concurrency=1`）：fp-bench 会起子进程扫 23 个内置目标，与词法 1MB 计时用例并行时会互相抢 CPU（计时用例会偶发超时），并发度 1 最稳。
 
-覆盖：规则词法（注释/字符串/实参/模板插值）、argv 解释器语义、真实 JS 共现规则、信号优先级、patch !!js 与真实 override、安装钩子、压缩包/二进制解析与预算、完整内容摘要与缺口、闸门绑定/撤销/并发消费、白名单时间约束、依赖审计补详情/预算、设置校验、任务取消/进度、历史分页、Markdown 注入、五问全规则矩阵，以及误报基准（fp-rules / fp-context / fp-score / fp-bench / fp-integration）。当前 27 个测试文件、253 项测试全部通过。
+覆盖：规则词法（注释/字符串/实参/模板插值）、argv 解释器语义、真实 JS 共现规则、信号优先级、patch !!js 与真实 override、安装钩子、压缩包/二进制解析与预算、完整内容摘要与缺口、闸门绑定/撤销/并发消费、白名单时间约束、依赖审计补详情/预算、设置校验、任务取消/进度、历史分页、Markdown 注入、五问全规则矩阵、运行时护栏与运行时页，以及误报基准（fp-rules / fp-context / fp-score / fp-bench / fp-integration）。当前 29 个测试文件、264 项测试全部通过。
 
 误报基准与端到端验收：
 
@@ -213,11 +220,11 @@ danger 只由硬阻断、**high 置信度的 critical** 或总分 >= 12 触发�
 
     npm test
     npm pack
-    dsh plugin --profile desktop add ./ugoiaxnuhc-secaudit-1.0.0.tgz
+    dsh plugin --profile desktop add ./ugoiaxnuhc-secaudit-1.1.0.tgz
 
 Host 代码改动需要重启 DSH；Client 半（client.js）可被 dsh-client-hmr 热更。回滚：装回旧 tgz 再重启。
 
-## 从 1.1.x 迁移
+## 从内部 1.1.x 迁移
 
 - 工具名 secaudit_scan、参数、allowlist 格式、设置键、报告目录都保留。
 - 默认输出从整份 markdown 变成短摘要；要全文用 full=true。
@@ -240,9 +247,15 @@ Host 代码改动需要重启 DSH；Client 半（client.js）可被 dsh-client-h
 
 ## 版本
 
-> 公开版本号从 1.0.0 开始；下面的 2.x 是未在 npm 公开发布的内部开发编号。
+> 公开版本号从 1.0.0 开始；下面的 2.x 是未在 npm 公开发布的内部开发编号。公开版本 1.1.0 对应内部 2.3.4。
 
+- 1.1.0（2026-12-23）：公开分支版本，对应内部 2.3.4。加入运行时护栏：审查台“运行时”页、运行时护栏设置与筛选；保留公开仓库的包名、测试和文档适配。
 - 1.0.0（2026-12-23）：首个公开版本，基于内部 2.2.0。包名 `@ugoiaxnuhc/secaudit`，MIT 许可；补齐 npm 元数据，默认基准改为仓库自带 fixture，清理本机路径与测试夹具。
+- 2.3.4（2026-12-23）：运行时页增加按插件、风险等级筛选（服务端过滤并显示匹配数）；审查台设置页增加运行时护栏设置：启用开关、observe/ask、弹窗超时、可信插件、可信域名。护栏设置保存到 `runtime-guard/config.json`，需重启 DSH 生效。
+- 2.3.3（2026-12-23）：运行时护栏的 `status.json` 在进程存活期间约每 500ms 刷新事件/询问计数（不再只有启动时的 0 和退出时的终值）；其余不变。
+- 2.3.2（2026-12-23）：运行时护栏降噪：插件自己的安装文件/状态数据/插件清单读取不再标为高危（仍记录为 info/medium）；真正的 sessions、credentials、其他插件文件读取仍为 high。原有日志不回溯改写。
+- 2.3.1（2026-12-23）：运行时护栏改由 secaudit 插件加载时自动初始化（绕开桌面 Electron 对 `NODE_OPTIONS --import` 的过滤）；审查台路由设为显式匿名 + 仅回环来源，修复 DSH 0.3 下浏览器打开审查台返回 `unauthorized`。静态规则和评分不变。
+- 2.3.0（2026-12-23）：接入运行时护栏日志：审查台新增“运行时”标签页、`/api/runtime-guard` 只读接口；观察/询问模式、官方/本地自写豁免与原生确认框。静态规则和评分不变。
 - 2.2.0（2026-12-16）：可信度与性能修复。恢复模板/argv/共现规则/真实 patch 等漏报面；信号优先级、critical 不降级、跨文件去重只合并分发副本；完整内容摘要、coverage gaps、资源上限；闸门绑定精确制品+完整摘要+撤销+fail-closed+原子消费；白名单硬上限不滑动；高熵/行号/域名/规则预编译/单次词法/动态 worker/异步 walk；OSV 详情补全与总预算；五问覆盖、截断口径、Markdown 转义、共享配置校验、真实取消/进度、历史分页与详情；新增 2.2 回归与性能基准。
 - 2.1.0（2026-11-16）：误报优化。上下文分级（弱上下文降置信度、能力项不计分、动态命令/网络目标按形态分级、二进制/压缩包/高熵/隐藏字符降噪）、结构性证据去重、danger 增加 high 置信度门槛；新增 fp-bench 基准（16 良性 + 12 恶意）与 5 组误报测试。实测 5 个良性目标 0 blocked、最高分 5.0（原 15.0）、medium+ 从 27 条降到 6 条；12 个恶意样例仍全部 blocked。
 - 2.0.3（2026-11-13）：发布版；修正入口导入路径、0 依赖误报、版本同步，补齐 README 实测数据。

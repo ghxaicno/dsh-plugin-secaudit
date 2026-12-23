@@ -13,6 +13,14 @@ import { CONFIG_LIMITS, DEFAULT_CONFIG, normalizeConfig } from './lib/options.js
 import { gateCheck } from './lib/gate.js';
 import { registerRoutes } from './lib/server.js';
 import { jsonSummary, renderSummary } from './lib/report.js';
+import { installRuntimeGuard } from './lib/runtime-guard/lib/bootstrap.mjs';
+
+// 桌面 Electron 会过滤 NODE_OPTIONS 的 --import，无法靠启动器 preload；
+// 因此护栏在 secaudit 插件模块加载时（早于排在后面的第三方插件）挂上 Node API 钩子。
+// 已由 preload 启动时 globalThis 标记会让这里直接复用，不会重复安装。
+try { installRuntimeGuard(); } catch (error) {
+  console.warn('[secaudit] 运行时护栏启动失败：' + String(error && error.message ? error.message : error).slice(0, 160));
+}
 
 export const name = 'secaudit';
 export const inject = ['tools'];
