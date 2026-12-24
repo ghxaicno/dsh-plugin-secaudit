@@ -8,23 +8,24 @@ DSH 插件安全审查。给一个本地目录、已安装插件、GitHub 仓库
 
 要求：DeepSeek Harness `0.3.0-rc.4` 或更高的 0.3.x 版本；Node.js ≥ 22。
 
-在 DSH 的插件管理器里添加 `@ugoiaxnuhc/secaudit@1.0.0`，或用 CLI：
+在 DSH 的插件管理器里添加 `@ugoiaxnuhc/dsh-plugin-secaudit@1.1.0`，或用 CLI：
 
-    dsh plugin --profile desktop add @ugoiaxnuhc/secaudit@1.0.0
+    dsh plugin --profile desktop add @ugoiaxnuhc/dsh-plugin-secaudit@1.1.0
 
 也可以从源码目录打包后安装：
 
+    npm install
     npm pack
-    dsh plugin --profile desktop add ./ugoiaxnuhc-secaudit-1.0.0.tgz
+    dsh plugin --profile desktop add ./ugoiaxnuhc-dsh-plugin-secaudit-1.1.0.tgz
 
-安装或更新 Host 代码后重启 DSH。工具名是 `secaudit_scan`，设置页位于 **设置 -> 安全审查**。
+安装或更新代码后重启 DSH。工具名是 `secaudit_scan`，设置页位于 **设置 -> 安全审查**。
 
 ## 在对话里用
 
 说「审一下 xxx」，或直接让 Agent 调 secaudit_scan：
 
    审一下 dsh-whale-widget
-   审一下 @ugoiaxnuhc/secaudit
+   审一下 @ugoiaxnuhc/dsh-plugin-secaudit
    审一下 https://github.com/owner/repo
    审一下 some-npm-package@1.2.3
    审一下 C:\path\to\local-plugin
@@ -32,7 +33,7 @@ DSH 插件安全审查。给一个本地目录、已安装插件、GitHub 仓库
 target 支持：
 
 - 本地目录（绝对/相对）
-- **已安装插件名**（在当前 profile 的 node_modules 里找，如 @ugoiaxnuhc/secaudit、dsh-whale-widget；可用 profile 参数指定别的 profile）
+- **已安装插件名**（在当前 profile 的 node_modules 里找，如 @ugoiaxnuhc/dsh-plugin-secaudit、dsh-whale-widget；可用 profile 参数指定别的 profile）
 - GitHub：owner/repo 或 https://github.com/owner/repo（可带 /tree/<ref>/<subdir>）
 - npm：name、name@version、npm:name
 
@@ -40,12 +41,13 @@ target 支持：
 
 ## 本地审查台
 
-打开 **设置 -> 安全审查 -> 打开审查台**，或访问 http://127.0.0.1:<端口>/local-secaudit/view。
+打开 **设置 -> 安全审查 -> 打开审查台**，或访问 http://127.0.0.1:<端口>/local-secaudit/view。审查台路由只接受回环来源，不要求 DSH 登录 Cookie（DSH 0.3 默认的 required 策略会导致浏览器打开出现 `unauthorized`，2.3.1 已改为显式匿名 + 自己的回环校验；写操作仍做同源检查）。
 
 - 概览：最近扫描、危险/待确认统计
 - 历史：按目标搜索、按结论筛选
 - 详情：结论横幅、原因 trace、按严重度分组的发现、file:line + 证据、五问五答、来路/供应链/依赖、与同目标上一次扫描的 diff
 - 白名单：人工接受风险（reason + 到期；硬阻断需 acceptHard，最长 7 天）
+- 运行时：查看运行时护栏的状态、累计记录和最近事件（2.3.1 起护栏随 secaudit 插件自动加载，正常启动 DSH 即可；见下方「运行时护栏（2.3）」）
 - 立即审查：表单提交，逐文件进度，可真正取消（终止 worker、不写历史/报告/通行证）
 - 设置：和设置页同一份配置
 
@@ -100,9 +102,15 @@ danger 只由硬阻断、**high 置信度的 critical** 或总分 >= 12 触发�
 
 - **真实 JS 管线补漏**：模板 `${...}` 里的代码会按 JS 再分析；`bash -c`/PowerShell `-Command`/`node -e` 的动态脚本升回高危；浏览器登录库读取、DSH 状态写入、client token、闸门环境变量篡改、真实顶层 `- id:` patch override 都走结构规则。400 条 info 不再能把 eval 挤掉；`dist/` 里的 critical 不再被降级；两个独立源文件不再按通用 evidence 合并计分。
 - **覆盖说真话**：文件读取失败、>1 MiB 分析上限、>16 MiB、软链、tar 截断、归档/二进制预算、域名上限都会进入 `scan.gaps`，并让 `coverage` 变 `partial`；partial 不签通行证。`scan.contentHash` 现在覆盖全部文件字节+软链目标（`lib/content-digest.js`），不是 1 MiB 前缀。
-- **闸门绑定制品**：本地票在 `gateCheck` 重算完整内容摘要；npm 票绑定解析后的精确版本、registry 和 integrity；GitHub 票绑定完整 commit。`latest`/`HEAD` 和裸包名不能用来复用旧票。重扫出现 blocked/needs-approval/partial 会撤销同身份旧票；消费是加锁的原子“读—校验—删除”，失败关闭。只豁免精确 `@ugoiaxnuhc/secaudit` 或本包装根，不再按 basename 通配。
+- **闸门绑定制品**：本地票在 `gateCheck` 重算完整内容摘要；npm 票绑定解析后的精确版本、registry 和 integrity；GitHub 票绑定完整 commit。`latest`/`HEAD` 和裸包名不能用来复用旧票。重扫出现 blocked/needs-approval/partial 会撤销同身份旧票；消费是加锁的原子“读—校验—删除”，失败关闭。只豁免精确 `@ugoiaxnuhc/dsh-plugin-secaudit` 或本包装根，不再按 basename 通配。
 - **性能与资源**：高熵扫描先去重再算熵、行号用预建索引、规则预编译并按上下文分组、JS 只词法一次、worker 动态派发、walk 异步、依赖审计总预算 8 秒并按 OSV id 补详情；gzip 检查降到 32 MiB、tar `maxEntries` 早停、ELF/PE 节熵有累计预算。可用 `node scripts/perf-bench.mjs` 复测。
 - **报告与审查台**：五问五答不再漏规则；截断口径、决策理由、证据数量三端一致；所有被审文本在 Markdown 中转义；设置表单失败不能关闭闸门；历史分页、服务端搜索、服务端“上一份”对比、详情字段补齐；`json=true` 默认精简。
+
+## 运行时护栏（2.3）
+
+2.3 在审查台新增“运行时”标签页，只读展示运行时护栏的状态、累计统计和最近事件。护栏（`lib/runtime-guard/`）自 2.3.1 起随 secaudit 插件加载时自动挂钩 Node API；桌面 Electron 会过滤 `NODE_OPTIONS` 的 `--import`，所以不依赖启动器 preload。`observe` 只记录，`ask` 只对高危弹确认框（超时/拒绝不执行）。DSH 官方/内置插件和本地自写插件默认豁免。
+
+审查台页面不会让护栏变成安全边界：没有事件不等于安全，不改变静态 `blocked` 或安装通行证。原生 addon、WASM、Worker、子进程、部分动态执行等仍覆盖不到。护栏配置保存在 `~/.dsh/secaudit/runtime-guard/config.json`（`enabled`、`mode`: `observe`/`ask`、`askTimeoutSeconds`、`trustedPlugins`、`trustedDomains`、`logMaxBytes`、`logKeep`），可在审查台「设置」页修改，需完全退出并重启 DSH 生效。
 
 ## 工具参数
 
@@ -140,7 +148,7 @@ danger 只由硬阻断、**high 置信度的 critical** 或总分 >= 12 触发�
 - Agent 调 plugin_manager 的安装类 action 前，必须对同一目标扫描过，且 conclusion 不是 blocked / needs-approval。
 - 通行证落盘到 ~/.dsh/secaudit/gate.json，**用一次作废**。本地目标绑定完整内容树 sha256 并在消费时重算（等长改写+恢复 mtime 也能拦住）；npm 目标绑定精确版本+registry+integrity，安装参数必须给出同一版本；GitHub 目标绑定完整 commit。扫描 `latest`/默认分支得到的结论不能直接授权未指定版本的安装。
 - 重扫得到 blocked/needs-approval/partial/失败会撤销同身份旧票。消费用文件锁完成“读—校验—删除”，读不到/写不进/锁超时都按失败关闭。`SECAUDIT_GATE=off` 是唯一显式逃生口。
-- 自装豁免只认精确 `@ugoiaxnuhc/secaudit` 或 realpath 等于当前包根；`foo`、`@evil/secaudit`、同名 GitHub 仓库不再豁免。
+- 自装豁免只认精确 `@ugoiaxnuhc/dsh-plugin-secaudit` 或 realpath 等于当前包根；`foo`、`@evil/secaudit`、同名 GitHub 仓库不再豁免。
 - 放行/拦截写审计日志 ~/.dsh/secaudit/audit.log.jsonl。
 - 临时关闭：环境变量 SECAUDIT_GATE=off，或禁用本插件。
 - 边界：只拦工具调用；拦不到 GUI 市场按钮和 dsh plugin add 命令行。ToolGuard 看不到下载后的 tarball，远程下载完整性最终仍依赖安装器/registry。
@@ -184,9 +192,9 @@ danger 只由硬阻断、**high 置信度的 critical** 或总分 >= 12 触发�
 
     npm test
 
-串行跑（`--test-concurrency=1`）：fp-bench 会起子进程扫 23 个内置目标，与词法 1MB 计时用例并行时会互相抢 CPU（计时用例会偶发超时），并发度 1 最稳。
+串行跑（`--test-concurrency=1`）：`npm test` 会先编译 TypeScript；fp-bench 会起子进程扫 23 个内置目标，与词法 1MB 计时用例并行时会互相抢 CPU（计时用例会偶发超时），并发度 1 最稳。
 
-覆盖：规则词法（注释/字符串/实参/模板插值）、argv 解释器语义、真实 JS 共现规则、信号优先级、patch !!js 与真实 override、安装钩子、压缩包/二进制解析与预算、完整内容摘要与缺口、闸门绑定/撤销/并发消费、白名单时间约束、依赖审计补详情/预算、设置校验、任务取消/进度、历史分页、Markdown 注入、五问全规则矩阵，以及误报基准（fp-rules / fp-context / fp-score / fp-bench / fp-integration）。当前 27 个测试文件、253 项测试全部通过。
+覆盖：规则词法（注释/字符串/实参/模板插值）、argv 解释器语义、真实 JS 共现规则、信号优先级、patch !!js 与真实 override、安装钩子、压缩包/二进制解析与预算、完整内容摘要与缺口、闸门绑定/撤销/并发消费、白名单时间约束、依赖审计补详情/预算、设置校验、任务取消/进度、历史分页、Markdown 注入、五问全规则矩阵、运行时护栏和审查台设置，以及误报基准（fp-rules / fp-context / fp-score / fp-bench / fp-integration）。当前 29 个测试文件、265 项测试全部通过。
 
 误报基准与端到端验收：
 
@@ -211,13 +219,29 @@ danger 只由硬阻断、**high 置信度的 critical** 或总分 >= 12 触发�
 
 ## 开发与打包
 
+    pnpm install        # 或 npm install
     npm test
     npm pack
-    dsh plugin --profile desktop add ./ugoiaxnuhc-secaudit-1.0.0.tgz
+    dsh plugin --profile desktop add ./ugoiaxnuhc-dsh-plugin-secaudit-1.1.0.tgz
 
 Host 代码改动需要重启 DSH；Client 半（client.js）可被 dsh-client-hmr 热更。回滚：装回旧 tgz 再重启。
 
-## 从 1.1.x 迁移
+### TypeScript 源（内部 2.3.5–2.4.1）
+
+运行时护栏除 `hooks.mjs` 外的模块都已迁为 TypeScript 源：`src/runtime-guard/preload.mts`、`src/runtime-guard/lib/{policy,config,attribution,store,ask,bootstrap}.mts`；实际运行和打包的是编译产物 `lib/runtime-guard/preload.mjs`、`lib/runtime-guard/lib/*.mjs`。`hooks.mjs` 继续保留原生 JS（动态替换 Node 内置方法），只额外提供类型声明 `src/runtime-guard/lib/hooks.d.mts`，运行时不加载声明。
+
+2.3.8–2.3.11 起 `lib/` 下除 `view.js`、`worker-entry.js` 外的核心模块都已迁到 TS 源（`src/*.ts` → `lib/*.js`）：前 15 个有实际类型标注；2.3.11 迁的其余 23 个先加 `// @ts-nocheck` 过渡，2.3.12–2.3.21 去掉了其中 18 个，2.3.24 去掉 `lexer`。2.4.0 去掉最后 4 个（`engine`、`deps`、`scan`、`server`），至此 `src/*.ts` 中已无 `@ts-nocheck`。仍保留手写 JS 的只有：`view.js`、`worker-entry.js`、顶层 `index.js`/`audit.js`/`client.js` 和运行时护栏 `hooks.mjs`。
+
+2.4.0 有两处伴随类型化的行为硬化：`deps.normalizeSeverity` 不再把 `constructor` / `__proto__` 当作合法严重度（旧版走原型链会返回它们）；`server` 收到非对象 JSON 请求体时返回正常的 4xx，而不是 500。另外 `server` 对 `view.js` 的加载改为延迟动态 import（`src/view.ts` 不存在，只有手写的 `lib/view.js`），`/view` 处理器变为 async。
+
+2.4.1 继续收敛 `any`：核心 `src/*.ts` 的显式类型 `any` 已清零（`fetch.ts` 剩下的 `AbortSignal.any` 是 Web API 名称，不是 TS 类型）；`src/runtime-guard/**/*.mts` 也清零。没有 `@ts-ignore`、`@ts-expect-error`、`@ts-nocheck` 或 `as any`。这一轮主要是补充本地/共享接口、把外部 JSON 边界改成 `unknown` + 类型守卫，运行行为不变。
+
+- 开发依赖：`typescript`、`@types/node`（`pnpm install` 安装）。
+- 编译：`node scripts/build.mjs` 或 `pnpm run build`；`npm test`/`pnpm test` 会先编译；`npm pack` 会通过 `prepack` 自动编译，编译失败不会打出旧产物。
+- 不要直接改 `lib/runtime-guard/preload.mjs` 和 `lib/runtime-guard/lib/{policy,config,attribution,store,ask,bootstrap}.mjs`（它们是生成文件）；改对应的 `src/runtime-guard/*.mts` 后重新构建。
+- 其余运行时护栏文件、preload 和入口继续是普通 `.mjs`/`.js`，不经过 TypeScript。
+
+## 从内部 1.1.x 迁移
 
 - 工具名 secaudit_scan、参数、allowlist 格式、设置键、报告目录都保留。
 - 默认输出从整份 markdown 变成短摘要；要全文用 full=true。
@@ -240,9 +264,38 @@ Host 代码改动需要重启 DSH；Client 半（client.js）可被 dsh-client-h
 
 ## 版本
 
-> 公开版本号从 1.0.0 开始；下面的 2.x 是未在 npm 公开发布的内部开发编号。
+> 公开版本号从 1.0.0 开始；下面的 2.x 是未在 npm 公开发布的内部开发编号。公开版本 1.1.0 对应内部 2.4.1。
 
-- 1.0.0（2026-12-23）：首个公开版本，基于内部 2.2.0。包名 `@ugoiaxnuhc/secaudit`，MIT 许可；补齐 npm 元数据，默认基准改为仓库自带 fixture，清理本机路径与测试夹具。
+- 1.1.0（2026-12-23，2026-12-24 统一公开命名）：公开分支版本，对应内部 2.4.1。包含运行时护栏与 TypeScript 迁移：核心模块源在 `src/`，编译产物在 `lib/`；GitHub 仓库与 npm 包名统一为 `dsh-plugin-secaudit`。
+- 1.0.0（2026-12-23）：首个公开版本，基于内部 2.2.0。包名 `@ugoiaxnuhc/dsh-plugin-secaudit`，MIT 许可；补齐 npm 元数据，默认基准改为仓库自带 fixture，清理本机路径与测试夹具。
+- 2.4.1（2026-12-23）：收敛全部显式 `any`：核心 `src/*.ts` 从约 643 处降到 0（仅 `fetch.ts` 的 `AbortSignal.any` API 名称保留），`src/runtime-guard/**/*.mts` 也清零；补了 `Rule`、`TargetSpec`、`ScanOut`、`Verdict`、`Decision`、`ManifestInfo`、`GatePass` 等具体接口，外部 JSON 用 `unknown` + 类型守卫。无 `@ts-ignore`/`@ts-expect-error`/`@ts-nocheck`/`as any`；运行行为不变（旧/新 lib 的 fp-bench 结果逐目标一致）。
+- 2.4.0（2026-12-23）：去掉最后 4 个核心模块（`engine`、`deps`、`scan`、`server`）的 `@ts-nocheck`（加上 2.3.24 的 `lexer`，23 个过渡模块全部清理完毕），`src/*.ts` 已无 `@ts-nocheck`；顺带收紧 `normalizeSeverity` 的原型键处理、修正非对象 JSON 请求体的 4xx 处理，`server` 改为延迟加载手写的 `view.js`。
+- 2.3.25（2026-12-23）：`schema.ts` 新增 `ProgressEvent`/`ProgressCallback`、`DepsResult`、`ScanState`、`AuditOptions`、`AuditResult`，为 `engine` 摘 `@ts-nocheck` 做接口准备。
+- 2.3.24（2026-12-23）：给 `lexer` 去掉 `@ts-nocheck` 并补类型；还剩 4 个（`deps`、`engine`、`scan`、`server`）。
+- 2.3.23（2026-12-23）：`schema.ts` 再补共享的 `ScanOptions`、`ScanFileResult`、`ScanResult` 类型，继续为剩余大模块打底（未删除它们的 `@ts-nocheck`）。
+- 2.3.22（2026-12-23）：在 `schema.ts` 增加共享的 `Severity`、`Confidence`、`Signal`、`Finding` 类型，`createSignal`/`createFinding` 改用这些返回类型；为剩余 5 个模块的类型化打底，运行行为不变。
+- 2.3.21（2026-12-23）：给 `js` 去掉 `@ts-nocheck` 并补类型；剩余 5 个继续过渡。运行行为不变。
+- 2.3.20（2026-12-23）：给 `target` 去掉 `@ts-nocheck` 并补类型；剩余 6 个继续过渡。运行行为不变。
+- 2.3.19（2026-12-23）：给 `binary` 去掉 `@ts-nocheck` 并补类型；剩余 7 个继续过渡。运行行为不变。
+- 2.3.18（2026-12-23）：给 `archive` 去掉 `@ts-nocheck` 并补类型；剩余 8 个继续过渡。运行行为不变。
+- 2.3.17（2026-12-23）：给 `combine` 去掉 `@ts-nocheck` 并补类型；剩余 9 个继续过渡。运行行为不变。
+- 2.3.16（2026-12-23）：给 `report` 去掉 `@ts-nocheck` 并补类型；剩余 10 个继续过渡。运行行为不变。
+- 2.3.15（2026-12-23）：给 `extract` 去掉 `@ts-nocheck` 并补类型；运行行为不变。
+- 2.3.14（2026-12-23）：给 `workers` 去掉 `@ts-nocheck` 并补类型；剩余 12 个继续过渡。运行行为不变。
+- 2.3.13（2026-12-23）：给 `store`、`gate` 去掉 `@ts-nocheck` 并补类型；剩余 13 个继续过渡。运行行为不变。
+- 2.3.12（2026-12-23）：给 8 个核心模块去掉 `@ts-nocheck` 并补类型（content-digest、lock、doc、identity、js-semantics、walk、answers、allowlist）；剩余 15 个继续过渡。运行行为不变。
+- 2.3.11（2026-12-23）：把剩余可迁的 23 个核心模块转成 TS 源，先以 `// @ts-nocheck` 过渡（运行行为不变）；`lib/` 只剩 `view.js`、`worker-entry.js` 是有逻辑的 JS 模块。
+- 2.3.10（2026-12-23）：继续迁移 `fetch`（HTTP 工具）和 `manifest`（package.json/供应链检查）到 TS 源，编译输出位置不变，运行行为不变。
+- 2.3.9（2026-12-23）：修正 `const` 的 TS 源版本号同步问题并重新打包；2.3.8 的 tgz 是中间产物，建议用 2.3.9。
+- 2.3.8（2026-12-23）：核心数据/规则/匹配层首批迁到 TS 源：`const`、`util`、`domains`、`classify`、`options`、`schema`、`rules`、`finding-meta`、`score`、`match`、`patch`、`secrets`、`file-lock`；编译输出仍是原 `lib/*.js`，运行行为不变。
+- 2.3.7（2026-12-23）：TypeScript 试点再扩大：`preload`、`bootstrap`、`store`、`ask` 迁到 TS 源；运行时护栏只剩 `hooks.mjs` 保留 JS（加 `hooks.d.mts` 声明）；运行行为不变，补了编译后询问器的决策映射测试。
+- 2.3.6（2026-12-23）：TypeScript 试点扩大：`config`（配置结构与加载）和 `attribution`（调用栈归属）迁到 TS 源，编译到原 `lib/runtime-guard/lib/*.mjs`；运行行为不变。
+- 2.3.5（2026-12-23）：TypeScript 试点：运行时护栏的 `policy` 改为 TS 源（`src/runtime-guard/lib/policy.mts`），编译到原 `lib/runtime-guard/lib/policy.mjs`；新增 `scripts/build.mjs`、tsconfig、typescript/@types/node 开发依赖；打包前自动构建。运行时代码和规则不变。
+- 2.3.4（2026-12-23）：运行时页增加按插件、风险等级筛选（服务端过滤并显示匹配数）；审查台设置页增加运行时护栏设置：启用开关、observe/ask、弹窗超时、可信插件、可信域名。护栏设置保存到 `runtime-guard/config.json`，需重启 DSH 生效。
+- 2.3.3（2026-12-23）：运行时护栏的 `status.json` 在进程存活期间约每 500ms 刷新事件/询问计数（不再只有启动时的 0 和退出时的终值）；其余不变。
+- 2.3.2（2026-12-23）：运行时护栏降噪：插件自己的安装文件/状态数据/插件清单读取不再标为高危（仍记录为 info/medium）；真正的 sessions、credentials、其他插件文件读取仍为 high。原有日志不回溯改写。
+- 2.3.1（2026-12-23）：运行时护栏改由 secaudit 插件加载时自动初始化（绕开桌面 Electron 对 `NODE_OPTIONS --import` 的过滤）；审查台路由设为显式匿名 + 仅回环来源，修复 DSH 0.3 下浏览器打开审查台返回 `unauthorized`。静态规则和评分不变。
+- 2.3.0（2026-12-23）：接入运行时护栏日志：审查台新增“运行时”标签页、`/api/runtime-guard` 只读接口；观察/询问模式、官方/本地自写豁免与原生确认框。静态规则和评分不变。
 - 2.2.0（2026-12-16）：可信度与性能修复。恢复模板/argv/共现规则/真实 patch 等漏报面；信号优先级、critical 不降级、跨文件去重只合并分发副本；完整内容摘要、coverage gaps、资源上限；闸门绑定精确制品+完整摘要+撤销+fail-closed+原子消费；白名单硬上限不滑动；高熵/行号/域名/规则预编译/单次词法/动态 worker/异步 walk；OSV 详情补全与总预算；五问覆盖、截断口径、Markdown 转义、共享配置校验、真实取消/进度、历史分页与详情；新增 2.2 回归与性能基准。
 - 2.1.0（2026-11-16）：误报优化。上下文分级（弱上下文降置信度、能力项不计分、动态命令/网络目标按形态分级、二进制/压缩包/高熵/隐藏字符降噪）、结构性证据去重、danger 增加 high 置信度门槛；新增 fp-bench 基准（16 良性 + 12 恶意）与 5 组误报测试。实测 5 个良性目标 0 blocked、最高分 5.0（原 15.0）、medium+ 从 27 条降到 6 条；12 个恶意样例仍全部 blocked。
 - 2.0.3（2026-11-13）：发布版；修正入口导入路径、0 依赖误报、版本同步，补齐 README 实测数据。

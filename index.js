@@ -13,6 +13,14 @@ import { CONFIG_LIMITS, DEFAULT_CONFIG, normalizeConfig } from './lib/options.js
 import { gateCheck } from './lib/gate.js';
 import { registerRoutes } from './lib/server.js';
 import { jsonSummary, renderSummary } from './lib/report.js';
+import { installRuntimeGuard } from './lib/runtime-guard/lib/bootstrap.mjs';
+
+// 桌面 Electron 会过滤 NODE_OPTIONS 的 --import，无法靠启动器 preload；
+// 因此护栏在 secaudit 插件模块加载时（早于排在后面的第三方插件）挂上 Node API 钩子。
+// 已由 preload 启动时 globalThis 标记会让这里直接复用，不会重复安装。
+try { installRuntimeGuard(); } catch (error) {
+  console.warn('[secaudit] 运行时护栏启动失败：' + String(error && error.message ? error.message : error).slice(0, 160));
+}
 
 export const name = 'secaudit';
 export const inject = ['tools'];
@@ -51,7 +59,7 @@ export function apply(ctx, config) {
     description: [
       '安全审查一个插件/仓库/npm 包，产出可解释的中文结论：来路、代码证据、组合风险、供应链、五问五答与风险分级。',
       '只读静态扫描：不安装、不 require、不执行被审代码；远程源码下载到临时目录扫完即删。',
-      'target 支持：本地目录（绝对/相对）、已安装插件名（如 @ugoiaxnuhc/secaudit、dsh-whale-widget）、GitHub 仓库（owner/repo 或 URL，可带 /tree/<ref>/<subdir>）、npm 包（name、name@version、npm:name）。',
+      'target 支持：本地目录（绝对/相对）、已安装插件名（如 @ugoiaxnuhc/dsh-plugin-secaudit、dsh-whale-widget）、GitHub 仓库（owner/repo 或 URL，可带 /tree/<ref>/<subdir>）、npm 包（name、name@version、npm:name）。',
       '默认返回不超过 25 行的短摘要；full=true 返回完整 markdown；json=true 返回精简 JSON（判定、计数、五问五答、前 50 条发现、报告路径），jsonFull=true 返回完整 schema v2 JSON。完整报告与完整 JSON 会写到 ~/secaudit-reports。',
       'decision：blocked=先别装，把原因告诉主人并等待明确确认；needs-approval=没读完整源码不能放行；allowed-by-allowlist=人工白名单放行；warn=有警告但不拦截；allowed=可以继续。工具不会自己放行，也不写 allowlist。',
       '安装闸门：install 类工具调用前必须对同一目标扫描过，通行证落盘、绑定内容哈希、用一次作废。只拦工具调用，不拦 GUI/CLI 安装。',

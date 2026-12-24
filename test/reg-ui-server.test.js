@@ -43,6 +43,7 @@ function invoke(route, options = {}) {
     req.method = method;
     req.url = options.url || route.path || '/';
     req.headers = { host: '127.0.0.1:1234', ...(options.headers || {}) };
+    req.socket = { remoteAddress: options.remoteAddress || '127.0.0.1' };
     const res = makeResponse(resolve);
     const timer = setTimeout(() => reject(new Error('route timeout')), 3000);
     const originalEnd = res.end.bind(res);
@@ -234,4 +235,19 @@ test('view：CSP 禁止被嵌入，带 X-Frame-Options；旧参数校验 helper 
   assert.equal(got.headers['x-frame-options'], 'DENY');
   assert.equal(internals.pickConfig({ workerThreads: 0 }), undefined);
   assert.deepEqual(internals.pickConfig({ maxFiles: 100 }), { maxFiles: 100 });
+});
+
+test('审查台路由：匿名但仅回环，DSH 桌面会话不再返回 401', async () => {
+  const ctx = setup();
+  for (const route of ctx.routes.values()) {
+    assert.equal(route.auth, 'anonymous', '审查台路由应显式匿名，并由自己的回环检查保护');
+  }
+  const view = await ctx.call('/view');
+  assert.equal(view.status, 200);
+  const remote = await ctx.call('/api/status', { remoteAddress: '10.0.0.9' });
+  assert.equal(remote.status, 403);
+  assert.equal(remote.body.error, 'loopback-only');
+  assert.equal(internals.isLoopbackAddress('::1'), true);
+  assert.equal(internals.isLoopbackAddress('::ffff:127.0.0.1'), true);
+  assert.equal(internals.isLoopbackAddress('192.168.1.20'), false);
 });

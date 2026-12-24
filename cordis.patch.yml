@@ -1,4 +1,4 @@
 - insert:
     - id: secaudit
-      name: '@ugoiaxnuhc/secaudit'
+      name: '@ugoiaxnuhc/dsh-plugin-secaudit'
       config: {}
