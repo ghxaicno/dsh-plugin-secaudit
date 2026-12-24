@@ -8,15 +8,15 @@ DSH 插件安全审查。给一个本地目录、已安装插件、GitHub 仓库
 
 要求：DeepSeek Harness `0.3.0-rc.4` 或更高的 0.3.x 版本；Node.js ≥ 22。
 
-在 DSH 的插件管理器里添加 `@ugoiaxnuhc/secaudit@1.1.0`，或用 CLI：
+在 DSH 的插件管理器里添加 `@ugoiaxnuhc/dsh-plugin-secaudit@1.1.0`，或用 CLI：
 
-    dsh plugin --profile desktop add @ugoiaxnuhc/secaudit@1.1.0
+    dsh plugin --profile desktop add @ugoiaxnuhc/dsh-plugin-secaudit@1.1.0
 
 也可以从源码目录打包后安装：
 
     npm install
     npm pack
-    dsh plugin --profile desktop add ./ugoiaxnuhc-secaudit-1.1.0.tgz
+    dsh plugin --profile desktop add ./ugoiaxnuhc-dsh-plugin-secaudit-1.1.0.tgz
 
 安装或更新代码后重启 DSH。工具名是 `secaudit_scan`，设置页位于 **设置 -> 安全审查**。
 
@@ -25,7 +25,7 @@ DSH 插件安全审查。给一个本地目录、已安装插件、GitHub 仓库
 说「审一下 xxx」，或直接让 Agent 调 secaudit_scan：
 
    审一下 dsh-whale-widget
-   审一下 @ugoiaxnuhc/secaudit
+   审一下 @ugoiaxnuhc/dsh-plugin-secaudit
    审一下 https://github.com/owner/repo
    审一下 some-npm-package@1.2.3
    审一下 C:\path\to\local-plugin
@@ -33,7 +33,7 @@ DSH 插件安全审查。给一个本地目录、已安装插件、GitHub 仓库
 target 支持：
 
 - 本地目录（绝对/相对）
-- **已安装插件名**（在当前 profile 的 node_modules 里找，如 @ugoiaxnuhc/secaudit、dsh-whale-widget；可用 profile 参数指定别的 profile）
+- **已安装插件名**（在当前 profile 的 node_modules 里找，如 @ugoiaxnuhc/dsh-plugin-secaudit、dsh-whale-widget；可用 profile 参数指定别的 profile）
 - GitHub：owner/repo 或 https://github.com/owner/repo（可带 /tree/<ref>/<subdir>）
 - npm：name、name@version、npm:name
 
@@ -102,7 +102,7 @@ danger 只由硬阻断、**high 置信度的 critical** 或总分 >= 12 触发�
 
 - **真实 JS 管线补漏**：模板 `${...}` 里的代码会按 JS 再分析；`bash -c`/PowerShell `-Command`/`node -e` 的动态脚本升回高危；浏览器登录库读取、DSH 状态写入、client token、闸门环境变量篡改、真实顶层 `- id:` patch override 都走结构规则。400 条 info 不再能把 eval 挤掉；`dist/` 里的 critical 不再被降级；两个独立源文件不再按通用 evidence 合并计分。
 - **覆盖说真话**：文件读取失败、>1 MiB 分析上限、>16 MiB、软链、tar 截断、归档/二进制预算、域名上限都会进入 `scan.gaps`，并让 `coverage` 变 `partial`；partial 不签通行证。`scan.contentHash` 现在覆盖全部文件字节+软链目标（`lib/content-digest.js`），不是 1 MiB 前缀。
-- **闸门绑定制品**：本地票在 `gateCheck` 重算完整内容摘要；npm 票绑定解析后的精确版本、registry 和 integrity；GitHub 票绑定完整 commit。`latest`/`HEAD` 和裸包名不能用来复用旧票。重扫出现 blocked/needs-approval/partial 会撤销同身份旧票；消费是加锁的原子“读—校验—删除”，失败关闭。只豁免精确 `@ugoiaxnuhc/secaudit` 或本包装根，不再按 basename 通配。
+- **闸门绑定制品**：本地票在 `gateCheck` 重算完整内容摘要；npm 票绑定解析后的精确版本、registry 和 integrity；GitHub 票绑定完整 commit。`latest`/`HEAD` 和裸包名不能用来复用旧票。重扫出现 blocked/needs-approval/partial 会撤销同身份旧票；消费是加锁的原子“读—校验—删除”，失败关闭。只豁免精确 `@ugoiaxnuhc/dsh-plugin-secaudit` 或本包装根，不再按 basename 通配。
 - **性能与资源**：高熵扫描先去重再算熵、行号用预建索引、规则预编译并按上下文分组、JS 只词法一次、worker 动态派发、walk 异步、依赖审计总预算 8 秒并按 OSV id 补详情；gzip 检查降到 32 MiB、tar `maxEntries` 早停、ELF/PE 节熵有累计预算。可用 `node scripts/perf-bench.mjs` 复测。
 - **报告与审查台**：五问五答不再漏规则；截断口径、决策理由、证据数量三端一致；所有被审文本在 Markdown 中转义；设置表单失败不能关闭闸门；历史分页、服务端搜索、服务端“上一份”对比、详情字段补齐；`json=true` 默认精简。
 
@@ -148,7 +148,7 @@ danger 只由硬阻断、**high 置信度的 critical** 或总分 >= 12 触发�
 - Agent 调 plugin_manager 的安装类 action 前，必须对同一目标扫描过，且 conclusion 不是 blocked / needs-approval。
 - 通行证落盘到 ~/.dsh/secaudit/gate.json，**用一次作废**。本地目标绑定完整内容树 sha256 并在消费时重算（等长改写+恢复 mtime 也能拦住）；npm 目标绑定精确版本+registry+integrity，安装参数必须给出同一版本；GitHub 目标绑定完整 commit。扫描 `latest`/默认分支得到的结论不能直接授权未指定版本的安装。
 - 重扫得到 blocked/needs-approval/partial/失败会撤销同身份旧票。消费用文件锁完成“读—校验—删除”，读不到/写不进/锁超时都按失败关闭。`SECAUDIT_GATE=off` 是唯一显式逃生口。
-- 自装豁免只认精确 `@ugoiaxnuhc/secaudit` 或 realpath 等于当前包根；`foo`、`@evil/secaudit`、同名 GitHub 仓库不再豁免。
+- 自装豁免只认精确 `@ugoiaxnuhc/dsh-plugin-secaudit` 或 realpath 等于当前包根；`foo`、`@evil/secaudit`、同名 GitHub 仓库不再豁免。
 - 放行/拦截写审计日志 ~/.dsh/secaudit/audit.log.jsonl。
 - 临时关闭：环境变量 SECAUDIT_GATE=off，或禁用本插件。
 - 边界：只拦工具调用；拦不到 GUI 市场按钮和 dsh plugin add 命令行。ToolGuard 看不到下载后的 tarball，远程下载完整性最终仍依赖安装器/registry。
@@ -222,7 +222,7 @@ danger 只由硬阻断、**high 置信度的 critical** 或总分 >= 12 触发�
     pnpm install        # 或 npm install
     npm test
     npm pack
-    dsh plugin --profile desktop add ./ugoiaxnuhc-secaudit-1.1.0.tgz
+    dsh plugin --profile desktop add ./ugoiaxnuhc-dsh-plugin-secaudit-1.1.0.tgz
 
 Host 代码改动需要重启 DSH；Client 半（client.js）可被 dsh-client-hmr 热更。回滚：装回旧 tgz 再重启。
 
@@ -266,8 +266,8 @@ Host 代码改动需要重启 DSH；Client 半（client.js）可被 dsh-client-h
 
 > 公开版本号从 1.0.0 开始；下面的 2.x 是未在 npm 公开发布的内部开发编号。公开版本 1.1.0 对应内部 2.4.1。
 
-- 1.1.0（2026-12-23）：公开分支版本，对应内部 2.4.1。包含运行时护栏与 TypeScript 迁移：核心模块源在 `src/`，编译产物在 `lib/`；保留公开仓库的包名、测试和文档适配。
-- 1.0.0（2026-12-23）：首个公开版本，基于内部 2.2.0。包名 `@ugoiaxnuhc/secaudit`，MIT 许可；补齐 npm 元数据，默认基准改为仓库自带 fixture，清理本机路径与测试夹具。
+- 1.1.0（2026-12-23，2026-12-24 统一公开命名）：公开分支版本，对应内部 2.4.1。包含运行时护栏与 TypeScript 迁移：核心模块源在 `src/`，编译产物在 `lib/`；GitHub 仓库与 npm 包名统一为 `dsh-plugin-secaudit`。
+- 1.0.0（2026-12-23）：首个公开版本，基于内部 2.2.0。包名 `@ugoiaxnuhc/dsh-plugin-secaudit`，MIT 许可；补齐 npm 元数据，默认基准改为仓库自带 fixture，清理本机路径与测试夹具。
 - 2.4.1（2026-12-23）：收敛全部显式 `any`：核心 `src/*.ts` 从约 643 处降到 0（仅 `fetch.ts` 的 `AbortSignal.any` API 名称保留），`src/runtime-guard/**/*.mts` 也清零；补了 `Rule`、`TargetSpec`、`ScanOut`、`Verdict`、`Decision`、`ManifestInfo`、`GatePass` 等具体接口，外部 JSON 用 `unknown` + 类型守卫。无 `@ts-ignore`/`@ts-expect-error`/`@ts-nocheck`/`as any`；运行行为不变（旧/新 lib 的 fp-bench 结果逐目标一致）。
 - 2.4.0（2026-12-23）：去掉最后 4 个核心模块（`engine`、`deps`、`scan`、`server`）的 `@ts-nocheck`（加上 2.3.24 的 `lexer`，23 个过渡模块全部清理完毕），`src/*.ts` 已无 `@ts-nocheck`；顺带收紧 `normalizeSeverity` 的原型键处理、修正非对象 JSON 请求体的 4xx 处理，`server` 改为延迟加载手写的 `view.js`。
 - 2.3.25（2026-12-23）：`schema.ts` 新增 `ProgressEvent`/`ProgressCallback`、`DepsResult`、`ScanState`、`AuditOptions`、`AuditResult`，为 `engine` 摘 `@ts-nocheck` 做接口准备。

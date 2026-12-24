@@ -5,7 +5,7 @@
  * 真正的读写和持久化在 Host 半的 /local-secaudit/config 路由；这里只画表单。
  */
 window.__ModuleLoader__.load({
-  id: '@ugoiaxnuhc/secaudit',
+  id: '@ugoiaxnuhc/dsh-plugin-secaudit',
   factory(require) {
     const React = require('react');
     const h = React.createElement;

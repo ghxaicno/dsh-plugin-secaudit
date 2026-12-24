@@ -263,7 +263,7 @@ export function identityFromInstallTarget(rawTarget: unknown, options: { registr
 export function isSelfTarget(rawTarget: unknown): boolean {
   const raw = String(rawTarget == null ? '' : rawTarget).trim();
   if (!raw) return false;
-  if (/^(?:npm:)?@ugoiaxnuhc\/secaudit$/i.test(raw)) return true;
+  if (/^(?:npm:)?@ugoiaxnuhc\/dsh-plugin-secaudit$/i.test(raw)) return true;
   if (isExplicitLocalTarget(raw)) {
     const dir = realDirectory(localPathFromRaw(raw));
     return Boolean(dir && gatePathKey(dir) === gatePathKey(packageRoot()));

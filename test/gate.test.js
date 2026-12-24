@@ -138,10 +138,10 @@ test('blocked / needs-approval / partial / gaps / 非法摘要都会撤销旧票
   }
 });
 
-test('只豁免精确 @ugoiaxnuhc/secaudit 或当前包根，不用 basename 通配', () => {
-  assert.equal(gateCheck(execution('@ugoiaxnuhc/secaudit')), undefined);
+test('只豁免精确 @ugoiaxnuhc/dsh-plugin-secaudit 或当前包根，不用 basename 通配', () => {
+  assert.equal(gateCheck(execution('@ugoiaxnuhc/dsh-plugin-secaudit')), undefined);
   assert.equal(gateCheck(execution(PKG_ROOT)), undefined);
-  assert.equal(gateCheck(execution('npm:@ugoiaxnuhc/secaudit')), undefined);
+  assert.equal(gateCheck(execution('npm:@ugoiaxnuhc/dsh-plugin-secaudit')), undefined);
 
   const parent = fs.mkdtempSync(path.join(os.tmpdir(), 'secaudit-self-'));
   const evil = path.join(parent, 'secaudit');

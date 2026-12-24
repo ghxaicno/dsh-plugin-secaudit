@@ -1,17 +1,17 @@
 {
-  "name": "@ugoiaxnuhc/secaudit",
+  "name": "@ugoiaxnuhc/dsh-plugin-secaudit",
   "version": "1.1.0",
   "type": "module",
   "description": "插件安全审查：查来路、读代码、给能解释的结论",
   "license": "MIT",
   "author": "ghxaicno",
-  "homepage": "https://github.com/ghxaicno/secaudit#readme",
+  "homepage": "https://github.com/ghxaicno/dsh-plugin-secaudit#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/ghxaicno/secaudit.git"
+    "url": "git+https://github.com/ghxaicno/dsh-plugin-secaudit.git"
   },
   "bugs": {
-    "url": "https://github.com/ghxaicno/secaudit/issues"
+    "url": "https://github.com/ghxaicno/dsh-plugin-secaudit/issues"
   },
   "keywords": [
     "dsh",

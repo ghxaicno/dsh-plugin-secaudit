@@ -69,14 +69,14 @@ test('GitHub 身份：按完整 commit 绑定，分支名不可解析为可安�
   assert.equal(identityFromInstallTarget('https://github.com/owner/repo/tree/' + SHA).key, scan.key, 'subdir 不同不能共用票据');
 });
 
-test('自装豁免只认精确 @ugoiaxnuhc/secaudit 或当前包根', () => {
+test('自装豁免只认精确 @ugoiaxnuhc/dsh-plugin-secaudit 或当前包根', () => {
   const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-  assert.equal(isSelfTarget('@ugoiaxnuhc/secaudit'), true);
-  assert.equal(isSelfTarget('npm:@ugoiaxnuhc/secaudit'), true);
+  assert.equal(isSelfTarget('@ugoiaxnuhc/dsh-plugin-secaudit'), true);
+  assert.equal(isSelfTarget('npm:@ugoiaxnuhc/dsh-plugin-secaudit'), true);
   assert.equal(isSelfTarget(root), true);
   assert.equal(isSelfTarget('secaudit'), false);
   assert.equal(isSelfTarget('@local/secaudit'), false);
   assert.equal(isSelfTarget('@evil/secaudit'), false);
   assert.equal(isSelfTarget('https://github.com/evil/secaudit'), false);
-  assert.equal(isSelfTarget('@ugoiaxnuhc/secaudit@1.0.0'), false);
+  assert.equal(isSelfTarget('@ugoiaxnuhc/dsh-plugin-secaudit@1.0.0'), false);
 });
